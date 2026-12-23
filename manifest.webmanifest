@@ -1,0 +1,15 @@
+{
+  "name": "陽だまり日記",
+  "short_name": "陽だまり日記",
+  "description": "気分とメモを簡単に記録できる日記アプリ",
+  "lang": "ja",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#fff8ec",
+  "theme_color": "#f6d9a8",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"}
+  ]
+}

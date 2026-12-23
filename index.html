@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>陽だまり日記</title>
+<meta name="theme-color" content="#f6d9a8">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;background:#fff8ec;color:#54443a}
+.wrap{max-width:720px;margin:0 auto;padding:16px 14px 36px}
+header{display:flex;align-items:center;gap:12px;margin:4px 0 14px}
+header img{width:58px;height:58px;border-radius:14px;display:block}
+h1{font-size:25px;margin:0}
+.ver{font-size:12px;color:#b08d6d}
+#saved{margin-left:auto;font-size:13px;color:#7d9b6a;white-space:nowrap;font-weight:700}
+#saved.err{color:#c0392b}
+.card{background:#fffdf7;border:1px solid #f0dcbc;border-radius:18px;padding:16px;margin:0 0 16px;box-shadow:0 2px 10px rgba(190,150,90,.08)}
+h2{font-size:18px;margin:0 0 12px}
+.moods{display:flex;gap:8px;justify-content:space-between}
+.mood{flex:1;border:2px solid #f0dcbc;background:#fff;border-radius:16px;padding:10px 2px 8px;cursor:pointer;font:inherit;color:#8a7460}
+.mood .face{font-size:36px;line-height:1.15;display:block}
+.mood .label{font-size:12px;display:block;margin-top:2px}
+.mood.on{border-color:#e8a7bf;background:#fdf0f4;color:#54443a}
+textarea{width:100%;min-height:96px;margin-top:14px;padding:12px;border:1px solid #ecd9b8;border-radius:14px;background:#fff;font:inherit;font-size:16px;line-height:1.7;resize:vertical;color:inherit}
+.row{display:flex;gap:10px;align-items:center;margin-top:12px}
+button{font:inherit;cursor:pointer;border:1px solid #e3c491;background:#fff;color:#7a5c3d;border-radius:999px;padding:9px 18px;font-size:15px}
+button.main{background:#e8a7bf;border-color:#e8a7bf;color:#fff;font-weight:700;font-size:17px;padding:12px 34px}
+button.small{padding:4px 12px;font-size:13px}
+#msg{font-size:14px;color:#b45f74}
+.day{font-weight:700;color:#a97c50;margin:14px 0 4px}
+.day:first-of-type{margin-top:0}
+.entry{display:flex;gap:10px;align-items:flex-start;padding:9px 2px;border-bottom:1px solid #f5e8d2}
+.entry:last-child{border-bottom:none}
+.entry .face{font-size:26px;line-height:1.3}
+.entry .body{flex:1;min-width:0}
+.entry .time{font-size:13px;color:#b08d6d;font-weight:700}
+.entry .memo{white-space:pre-wrap;word-break:break-word;line-height:1.6}
+.entry .ops{display:flex;flex-direction:column;gap:6px}
+.empty{color:#bfae97;padding:8px 2px}
+.calhead{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.calhead .m{flex:1;text-align:center;font-size:17px;font-weight:700}
+table.cal{width:100%;border-collapse:collapse;table-layout:fixed}
+table.cal th{font-size:13px;color:#b08d6d;padding:4px 0;font-weight:700}
+table.cal td{padding:2px}
+table.cal button{width:100%;border:none;background:none;border-radius:12px;padding:7px 0 5px;font-size:15px;color:#54443a;position:relative}
+table.cal button.today{background:#fdf0d5;font-weight:700}
+table.cal button.sel{background:#e8a7bf;color:#fff;font-weight:700}
+table.cal .dot{display:block;font-size:9px;line-height:1;color:#d97b9c}
+table.cal button.sel .dot{color:#fff}
+.notes{font-size:12px;color:#b3a08a;line-height:1.8;text-align:center;margin-top:6px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+<img src="icon-192.png" alt="">
+<div><h1>陽だまり日記</h1><div class="ver">ver1</div></div>
+<div id="saved"></div>
+</header>
+
+<section class="card">
+<h2 id="formtitle">いまの気分は？</h2>
+<div class="moods" id="moods"></div>
+<textarea id="memo" placeholder="今日あったこと、思ったこと。短くても大丈夫。"></textarea>
+<div class="row">
+<button class="main" id="save">保存</button>
+<button id="cancel" hidden>やめる</button>
+<span id="msg"></span>
+</div>
+</section>
+
+<section class="card">
+<h2>直近1週間の記録</h2>
+<div id="week"></div>
+</section>
+
+<section class="card">
+<div class="calhead">
+<button class="small" id="prev">‹ 前の月</button>
+<div class="m" id="calmonth"></div>
+<button class="small" id="next">次の月 ›</button>
+</div>
+<div id="cal"></div>
+<div id="daydetail"></div>
+</section>
+
+<div class="notes">
+記録データは、あなたのデバイスにのみ残ります。<br>
+「Cookieとサイトデータ」や「履歴とデータを消去」で全部消すと、記録も消えます。
+</div>
+</div>
+
+<script>
+const KEY = "hidamari-diary-v1";
+const MOODS = [
+  {face:"😣", label:"つらい"},
+  {face:"😟", label:"しんどい"},
+  {face:"😐", label:"ふつう"},
+  {face:"🙂", label:"いい"},
+  {face:"😄", label:"とてもいい"}
+];
+let entries = [];
+try { entries = JSON.parse(localStorage.getItem(KEY) || "[]"); } catch(e) { entries = []; }
+let mood = null, editingId = null;
+let calY, calM, selDay = null;
+const now0 = new Date(); calY = now0.getFullYear(); calM = now0.getMonth();
+
+const $ = id => document.getElementById(id);
+const pad = n => String(n).padStart(2,"0");
+const dayKey = d => d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+const esc = s => s.replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+function persist(){
+  try {
+    localStorage.setItem(KEY, JSON.stringify(entries));
+    const d = new Date();
+    $("saved").textContent = "保存しました " + pad(d.getHours()) + ":" + pad(d.getMinutes());
+    $("saved").className = "";
+    return true;
+  } catch(e) {
+    $("saved").textContent = "保存できませんでした";
+    $("saved").className = "err";
+    return false;
+  }
+}
+
+function renderMoods(){
+  $("moods").innerHTML = MOODS.map((m,i) =>
+    `<button class="mood${mood===i?" on":""}" data-mood="${i}" aria-label="${m.label}"><span class="face">${m.face}</span><span class="label">${m.label}</span></button>`
+  ).join("");
+  document.querySelectorAll(".mood").forEach(b => b.onclick = () => {
+    const i = Number(b.dataset.mood);
+    mood = (mood === i) ? null : i;
+    renderMoods();
+  });
+}
+
+function entryHtml(e){
+  const d = new Date(e.ts);
+  const face = (e.mood === null || e.mood === undefined) ? "📝" : MOODS[e.mood].face;
+  const label = (e.mood === null || e.mood === undefined) ? "" : MOODS[e.mood].label;
+  return `<div class="entry"><div class="face">${face}</div><div class="body">
+    <div class="time">${pad(d.getHours())}:${pad(d.getMinutes())}${label ? "　" + label : ""}</div>
+    ${e.memo ? `<div class="memo">${esc(e.memo)}</div>` : ""}
+    </div><div class="ops">
+    <button class="small" data-edit="${e.id}">書き直す</button>
+    <button class="small" data-del="${e.id}">消す</button>
+    </div></div>`;
+}
+
+function bindOps(root){
+  root.querySelectorAll("[data-edit]").forEach(b => b.onclick = () => startEdit(b.dataset.edit));
+  root.querySelectorAll("[data-del]").forEach(b => b.onclick = () => {
+    if (!confirm("この記録を消しますか？")) return;
+    entries = entries.filter(e => e.id !== b.dataset.del);
+    if (editingId === b.dataset.del) resetForm();
+    persist(); render();
+  });
+}
+
+function renderWeek(){
+  const today = new Date(); today.setHours(0,0,0,0);
+  const from = today.getTime() - 6*24*60*60*1000;
+  const list = entries.filter(e => e.ts >= from).sort((a,b) => b.ts - a.ts);
+  if (!list.length) { $("week").innerHTML = `<div class="empty">まだ記録はありません。気分だけでも大丈夫。</div>`; return; }
+  let html = "", lastDay = "";
+  for (const e of list) {
+    const d = new Date(e.ts), k = dayKey(d);
+    if (k !== lastDay) {
+      lastDay = k;
+      html += `<div class="day">${d.getMonth()+1}月${d.getDate()}日（${"日月火水木金土"[d.getDay()]}）</div>`;
+    }
+    html += entryHtml(e);
+  }
+  $("week").innerHTML = html;
+  bindOps($("week"));
+}
+
+function renderCal(){
+  $("calmonth").textContent = calY + "年" + (calM+1) + "月";
+  const first = new Date(calY, calM, 1);
+  const lastDate = new Date(calY, calM+1, 0).getDate();
+  const has = new Set(entries.map(e => dayKey(new Date(e.ts))));
+  const todayK = dayKey(new Date());
+  let html = `<table class="cal"><tr>${"日月火水木金土".split("").map(w=>`<th>${w}</th>`).join("")}</tr><tr>`;
+  for (let i = 0; i < first.getDay(); i++) html += "<td></td>";
+  for (let d = 1; d <= lastDate; d++) {
+    const k = calY + "-" + pad(calM+1) + "-" + pad(d);
+    const cls = [k === todayK ? "today" : "", k === selDay ? "sel" : ""].join(" ").trim();
+    html += `<td><button class="${cls}" data-day="${k}">${d}<span class="dot">${has.has(k) ? "●" : "&nbsp;"}</span></button></td>`;
+    if ((first.getDay() + d) % 7 === 0 && d !== lastDate) html += "</tr><tr>";
+  }
+  html += "</tr></table>";
+  $("cal").innerHTML = html;
+  document.querySelectorAll("[data-day]").forEach(b => b.onclick = () => {
+    selDay = (selDay === b.dataset.day) ? null : b.dataset.day;
+    renderCal();
+  });
+  renderDay();
+}
+
+function renderDay(){
+  if (!selDay) { $("daydetail").innerHTML = ""; return; }
+  const [y,m,d] = selDay.split("-").map(Number);
+  const list = entries.filter(e => dayKey(new Date(e.ts)) === selDay).sort((a,b) => a.ts - b.ts);
+  let html = `<div class="day">${m}月${d}日の記録</div>`;
+  html += list.length ? list.map(entryHtml).join("") : `<div class="empty">この日の記録はありません。</div>`;
+  $("daydetail").innerHTML = html;
+  bindOps($("daydetail"));
+}
+
+function render(){ renderMoods(); renderWeek(); renderCal(); }
+
+function resetForm(){
+  mood = null; editingId = null;
+  $("memo").value = "";
+  $("formtitle").textContent = "いまの気分は？";
+  $("save").textContent = "保存";
+  $("cancel").hidden = true;
+  $("msg").textContent = "";
+  renderMoods();
+}
+
+function startEdit(id){
+  const e = entries.find(x => x.id === id);
+  if (!e) return;
+  editingId = id; mood = (e.mood === undefined ? null : e.mood);
+  $("memo").value = e.memo || "";
+  $("formtitle").textContent = "記録を書き直す";
+  $("save").textContent = "保存し直す";
+  $("cancel").hidden = false;
+  renderMoods();
+  window.scrollTo({top:0, behavior:"smooth"});
+}
+
+$("save").onclick = () => {
+  const memo = $("memo").value.trim();
+  if (mood === null && !memo) { $("msg").textContent = "気分かメモ、どちらか入れてね。"; return; }
+  if (editingId) {
+    const e = entries.find(x => x.id === editingId);
+    if (e) { e.mood = mood; e.memo = memo; }
+  } else {
+    entries.push({id: Date.now().toString(36) + Math.random().toString(36).slice(2,7), ts: Date.now(), mood: mood, memo: memo});
+  }
+  if (persist()) { resetForm(); render(); }
+};
+$("cancel").onclick = resetForm;
+$("prev").onclick = () => { calM--; if (calM < 0) { calM = 11; calY--; } renderCal(); };
+$("next").onclick = () => { calM++; if (calM > 11) { calM = 0; calY++; } renderCal(); };
+
+render();
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(()=>{});
+</script>
+</body>
+</html>

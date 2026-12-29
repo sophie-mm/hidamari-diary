@@ -1,4 +1,4 @@
-const CACHE = "hidamari-diary-v2";
+const CACHE = "hidamari-diary-v3";
 const ASSETS = ["./", "index.html", "manifest.webmanifest", "icon.png", "icon-192.png", "icon-512.png", "assets/icon-192.png"];
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));
